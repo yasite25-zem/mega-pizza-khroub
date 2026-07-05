@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { Menu, Phone, ShoppingBag, User, X, Moon, Sun } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { RESTAURANT } from "@/data/menu";
-import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCart } from "@/contexts/CartContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import { CartDrawer } from "@/components/cart/CartDrawer";
 
 const links = [
   { label: "Home", href: "#home" },
@@ -11,6 +15,10 @@ const links = [
 ];
 
 export function Navbar() {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+  const { itemCount } = useCart();
+  const { theme, toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -20,8 +28,6 @@ export function Navbar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  const soon = (feature: string) => () => toast(`${feature} — coming very soon`, { description: "We're rolling it out in the next update." });
 
   return (
     <header
@@ -63,35 +69,26 @@ export function Navbar() {
 
           <div className="flex items-center gap-1.5">
             <button
-              onClick={soon("Dark mode")}
+              onClick={toggleTheme}
               aria-label="Toggle theme"
               className={`hidden h-10 w-10 place-items-center rounded-full transition-colors sm:grid ${
                 scrolled ? "hover:bg-muted text-foreground" : "hover:bg-white/10 text-white"
               }`}
             >
-              <Moon className="h-4 w-4" />
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
             <button
-              onClick={soon("Account")}
-              aria-label="Sign in"
+              onClick={() => navigate({ to: isAuthenticated ? "/profile" : "/auth" })}
+              aria-label="Account"
               className={`hidden h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors sm:inline-flex ${
                 scrolled ? "hover:bg-muted text-foreground" : "hover:bg-white/10 text-white"
               }`}
             >
-              <User className="h-4 w-4" /> Sign in
+              <User className="h-4 w-4" /> {isAuthenticated ? "Account" : "Sign in"}
             </button>
-            <button
-              onClick={soon("Cart")}
-              aria-label="Shopping cart"
-              className={`relative grid h-10 w-10 place-items-center rounded-full transition-colors ${
-                scrolled ? "hover:bg-muted text-foreground" : "hover:bg-white/10 text-white"
-              }`}
-            >
-              <ShoppingBag className="h-4 w-4" />
-              <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-primary text-[10px] font-bold text-white">
-                0
-              </span>
-            </button>
+            <div className={`rounded-full transition-colors ${scrolled ? "hover:bg-muted" : "hover:bg-white/10"}`}>
+              <CartDrawer />
+            </div>
             <a
               href={`tel:${RESTAURANT.phoneTel}`}
               className="ml-1 hidden items-center gap-2 rounded-full gradient-primary px-5 py-2.5 text-sm font-semibold text-white shadow-glow transition-transform hover:scale-105 lg:inline-flex"
@@ -128,14 +125,14 @@ export function Navbar() {
                 </li>
               ))}
               <li className="grid grid-cols-3 gap-2 pt-2">
-                <button onClick={soon("Account")} className="flex items-center justify-center gap-1.5 rounded-2xl border border-border py-3 text-xs font-semibold">
-                  <User className="h-3.5 w-3.5" /> Sign in
+                <button onClick={() => navigate({ to: isAuthenticated ? "/profile" : "/auth" })} className="flex items-center justify-center gap-1.5 rounded-2xl border border-border py-3 text-xs font-semibold">
+                  <User className="h-3.5 w-3.5" /> {isAuthenticated ? "Account" : "Sign in"}
                 </button>
-                <button onClick={soon("Dark mode")} className="flex items-center justify-center gap-1.5 rounded-2xl border border-border py-3 text-xs font-semibold">
+                <button onClick={toggleTheme} className="flex items-center justify-center gap-1.5 rounded-2xl border border-border py-3 text-xs font-semibold">
                   <Sun className="h-3.5 w-3.5" /> Theme
                 </button>
-                <button onClick={soon("Cart")} className="flex items-center justify-center gap-1.5 rounded-2xl border border-border py-3 text-xs font-semibold">
-                  <ShoppingBag className="h-3.5 w-3.5" /> Cart
+                <button onClick={() => navigate({ to: "/checkout" })} className="flex items-center justify-center gap-1.5 rounded-2xl border border-border py-3 text-xs font-semibold">
+                  <ShoppingBag className="h-3.5 w-3.5" /> Cart {itemCount > 0 ? `(${itemCount})` : ""}
                 </button>
               </li>
               <li className="pt-1">

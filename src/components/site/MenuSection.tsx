@@ -4,6 +4,9 @@ import { Heart, Plus, Search, Star } from "lucide-react";
 import { toast } from "sonner";
 import { categories, menu, type CategoryId, type Price, type MenuItem } from "@/data/menu";
 import { resolveImage } from "@/data/menu-images";
+import { useCart } from "@/contexts/CartContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 function minPrice(p: Price): number {
   if (typeof p === "number") return p;
@@ -18,6 +21,8 @@ function priceLabel(p: Price): string {
 const FAV_KEY = "lmp:favs";
 
 export function MenuSection() {
+  const { addItem } = useCart();
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<CategoryId | "all">("all");
   const [favs, setFavs] = useState<Set<string>>(new Set());
@@ -33,7 +38,7 @@ export function MenuSection() {
     }
   }, []);
 
-  const toggleFav = (name: string) => {
+  const toggleFav = async (name: string) => {
     setFavs((prev) => {
       const next = new Set(prev);
       if (next.has(name)) {
@@ -52,12 +57,26 @@ export function MenuSection() {
       }
       return next;
     });
+
+    if (user?.id) {
+      try {
+        const nextFavorites = Array.from(new Set([...favs, name]));
+        await supabase.from("user_profiles").upsert(
+          {
+            id: user.id,
+            favorite_items: nextFavorites,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "id" },
+        );
+      } catch {
+        // noop
+      }
+    }
   };
 
   const addToCart = (item: MenuItem) => {
-    toast.success(`${item.name} added to cart`, {
-      description: "Cart & checkout ship in the next update.",
-    });
+    addItem(item);
   };
 
   const filtered = useMemo(() => {
